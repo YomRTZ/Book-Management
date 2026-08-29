@@ -1,0 +1,982 @@
+{
+  "info": {
+    "name": "Book Management API",
+    "description": "# Book Management API\n\nFull CRUD collection covering all endpoints: Books, Authors, Genres, Publishers, Languages, Formats, Currencies, Book Statuses, Editions, Uploads, and Health.\n\n---\n\n## Setup — Base URL\n\nThe collection uses a `baseUrl` variable already set to:\n\n```\nhttp://localhost:5000/api/v1\n```\n\nTo change it: open the collection → **Variables** tab → update the `baseUrl` value under **Current Value**. You do not need a separate Postman Environment — everything is self-contained in the collection variables.\n\n---\n\n## Auto-Save IDs\n\nEvery **Create** request has a test script that automatically saves the returned `id` into the matching collection variable. This means once you run a Create request, all subsequent requests in that folder that reference the same variable (e.g. `{{bookId}}`) will work immediately — no manual copy-pasting.\n\n| Request | Saves to variable |\n|---|---|\n| Create Author | `{{authorId}}` |\n| Create Genre | `{{genreId}}` |\n| Create Publisher | `{{publisherId}}` |\n| Create Language | `{{languageId}}` |\n| Create Format | `{{formatId}}` |\n| Create Currency | `{{currencyId}}` |\n| Create Book Status | `{{statusId}}` |\n| Create Book | `{{bookId}}` |\n| Create Edition | `{{editionId}}` |\n\n---\n\n## Recommended Order for a Full Flow\n\nRun the Create requests in this order so all variables are populated before they are needed as foreign keys:\n\n1. **Create Author** → saves `{{authorId}}`\n2. **Create Genre** → saves `{{genreId}}`\n3. **Create Publisher** → saves `{{publisherId}}`\n4. **Create Language** → saves `{{languageId}}`\n5. **Create Format** → saves `{{formatId}}`\n6. **Create Currency** → saves `{{currencyId}}`\n7. **Create Book Status** → saves `{{statusId}}`\n8. **Create Book** → uses `{{authorId}}` + `{{genreId}}`, saves `{{bookId}}`\n9. **Create Edition** → uses all of the above, saves `{{editionId}}`\n\nAfter running all nine, every other request in the collection — Get, Update, Delete, Upload — is ready to run without any manual configuration.\n\n---\n\n## Filter and Pagination Parameters\n\nAll List requests include common query params that are **disabled by default**. To use them, open the request → **Params** tab → check the box next to the param you want to enable.\n\nCommon params available across list endpoints:\n- `page` / `limit` — pagination\n- `q` — full-text search\n- `sortBy` — e.g. `createdAt:desc`, `popularityScore:asc`\n- `isActive` — `true` or `false`\n- Resource-specific filters (author, genres, country, minPrice, maxPrice, etc.)\n\n---\n\n## Upload Requests\n\nThe Upload requests use `multipart/form-data`. In Postman, open the request → **Body** tab → select **form-data** → set the field type to **File** → choose your image file. Accepted formats: JPEG, PNG, WebP. Maximum size: 5 MB.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",    "value": "http://localhost:5000/api/v1" },
+    { "key": "bookId",     "value": "" },
+    { "key": "authorId",   "value": "" },
+    { "key": "genreId",    "value": "" },
+    { "key": "publisherId","value": "" },
+    { "key": "editionId",  "value": "" },
+    { "key": "languageId", "value": "" },
+    { "key": "formatId",   "value": "" },
+    { "key": "currencyId", "value": "" },
+    { "key": "statusId",   "value": "" }
+  ],
+  "item": [
+
+    {
+      "name": "Authors",
+      "item": [
+        {
+          "name": "Create Author",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('authorId', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/authors",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"F. Scott\",\n  \"lastName\": \"Fitzgerald\",\n  \"biography\": \"American novelist known for The Great Gatsby.\",\n  \"nationality\": \"American\",\n  \"birthDate\": \"1896-09-24\",\n  \"email\": \"fitzgerald@example.com\",\n  \"website\": \"https://fitzgerald.example.com\",\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "List Authors",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/authors?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["authors"],
+              "query": [
+                { "key": "page",   "value": "1" },
+                { "key": "limit",  "value": "10" },
+                { "key": "q",      "value": "",     "disabled": true },
+                { "key": "sortBy", "value": "bookCount:desc", "disabled": true },
+                { "key": "isActive", "value": "true", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Author by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/authors/{{authorId}}"
+          }
+        },
+        {
+          "name": "Update Author",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/authors/{{authorId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"biography\": \"Updated biography.\",\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Popular Authors",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/authors/popular?limit=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["authors", "popular"],
+              "query": [{ "key": "limit", "value": "5" }]
+            }
+          }
+        },
+        {
+          "name": "Soft Delete Author",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/authors/{{authorId}}"
+          }
+        },
+        {
+          "name": "Hard Delete Author",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/authors/{{authorId}}/permanent"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Books",
+      "item": [
+        {
+          "name": "Create Book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('bookId', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/books",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"The Great Gatsby\",\n  \"subtitle\": \"A Novel\",\n  \"author\": \"{{authorId}}\",\n  \"genres\": [\"{{genreId}}\"],\n  \"description\": \"A story of the fabulously wealthy Jay Gatsby.\",\n  \"shortDescription\": \"A classic American novel.\",\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "List Books",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/books?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["books"],
+              "query": [
+                { "key": "page",    "value": "1" },
+                { "key": "limit",   "value": "10" },
+                { "key": "q",       "value": "",                    "disabled": true },
+                { "key": "author",  "value": "{{authorId}}",        "disabled": true },
+                { "key": "genres",  "value": "{{genreId}}",         "disabled": true },
+                { "key": "isActive","value": "true",                "disabled": true },
+                { "key": "sortBy",  "value": "popularityScore:desc","disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Book by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/books/{{bookId}}"
+          }
+        },
+        {
+          "name": "Get Book by Slug",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/books/slug/the-great-gatsby"
+          }
+        },
+        {
+          "name": "Update Book",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/books/{{bookId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"The Great Gatsby (Updated)\",\n  \"shortDescription\": \"Updated short description.\",\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Soft Delete Book",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/books/{{bookId}}"
+          }
+        },
+        {
+          "name": "Hard Delete Book",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/books/{{bookId}}/permanent"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Genres",
+      "item": [
+        {
+          "name": "Create Genre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('genreId', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/genres",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Science Fiction\",\n  \"description\": \"Speculative fiction with scientific themes.\",\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Sub-Genre",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/genres",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Cyberpunk\",\n  \"description\": \"Dystopian science fiction.\",\n  \"parentGenre\": \"{{genreId}}\",\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "List Genres",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/genres?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["genres"],
+              "query": [
+                { "key": "page",    "value": "1" },
+                { "key": "limit",   "value": "10" },
+                { "key": "q",       "value": "",     "disabled": true },
+                { "key": "isActive","value": "true", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Genre by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/genres/{{genreId}}"
+          }
+        },
+        {
+          "name": "Get Genre by Slug",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/genres/slug/science-fiction"
+          }
+        },
+        {
+          "name": "Get Genre Tree",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/genres/tree?maxDepth=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["genres", "tree"],
+              "query": [{ "key": "maxDepth", "value": "5" }]
+            }
+          }
+        },
+        {
+          "name": "Get Popular Genres",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/genres/popular?limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["genres", "popular"],
+              "query": [{ "key": "limit", "value": "10" }]
+            }
+          }
+        },
+        {
+          "name": "Update Genre",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/genres/{{genreId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated description.\",\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Soft Delete Genre",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/genres/{{genreId}}"
+          }
+        },
+        {
+          "name": "Hard Delete Genre",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/genres/{{genreId}}/permanent"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Publishers",
+      "item": [
+        {
+          "name": "Create Publisher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('publisherId', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/publishers",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Penguin Books\",\n  \"description\": \"British publishing house.\",\n  \"email\": \"info@penguin.com\",\n  \"website\": \"https://www.penguin.com\",\n  \"phone\": \"+44-20-7139-3000\",\n  \"foundedYear\": 1935,\n  \"address\": {\n    \"street\": \"80 Strand\",\n    \"city\": \"London\",\n    \"country\": \"United Kingdom\"\n  },\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "List Publishers",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/publishers?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["publishers"],
+              "query": [
+                { "key": "page",    "value": "1" },
+                { "key": "limit",   "value": "10" },
+                { "key": "q",       "value": "",                   "disabled": true },
+                { "key": "country", "value": "United Kingdom",     "disabled": true },
+                { "key": "sortBy",  "value": "editionCount:desc",  "disabled": true },
+                { "key": "isActive","value": "true",               "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Publisher by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/publishers/{{publisherId}}"
+          }
+        },
+        {
+          "name": "Get Publisher by Slug",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/publishers/slug/penguin-books"
+          }
+        },
+        {
+          "name": "Update Publisher",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/publishers/{{publisherId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated description.\",\n  \"phone\": \"+44-20-0000-0000\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Soft Delete Publisher",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/publishers/{{publisherId}}"
+          }
+        },
+        {
+          "name": "Hard Delete Publisher",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/publishers/{{publisherId}}/permanent"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Languages",
+      "item": [
+        {
+          "name": "Create Language",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('languageId', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/languages",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"English\",\n  \"code\": \"EN\",\n  \"nativeName\": \"English\",\n  \"direction\": \"ltr\",\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "List Languages",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/languages?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["languages"],
+              "query": [
+                { "key": "page",     "value": "1" },
+                { "key": "limit",    "value": "10" },
+                { "key": "q",        "value": "",    "disabled": true },
+                { "key": "direction","value": "ltr", "disabled": true },
+                { "key": "isActive", "value": "true","disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get All Active Languages",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/languages/active"
+          }
+        },
+        {
+          "name": "Get Language by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/languages/{{languageId}}"
+          }
+        },
+        {
+          "name": "Update Language",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/languages/{{languageId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nativeName\": \"English (Updated)\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Soft Delete Language",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/languages/{{languageId}}"
+          }
+        },
+        {
+          "name": "Hard Delete Language",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/languages/{{languageId}}/permanent"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Formats",
+      "item": [
+        {
+          "name": "Create Format",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('formatId', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/formats",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Paperback\",\n  \"description\": \"Soft cover book format.\",\n  \"isDigital\": false,\n  \"isPhysical\": true,\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "List Formats",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/formats?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["formats"],
+              "query": [
+                { "key": "page",      "value": "1" },
+                { "key": "limit",     "value": "10" },
+                { "key": "isDigital", "value": "false", "disabled": true },
+                { "key": "isPhysical","value": "true",  "disabled": true },
+                { "key": "isActive",  "value": "true",  "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get All Active Formats",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/formats/active"
+          }
+        },
+        {
+          "name": "Get Format by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/formats/{{formatId}}"
+          }
+        },
+        {
+          "name": "Get Format by Slug",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/formats/slug/paperback"
+          }
+        },
+        {
+          "name": "Update Format",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/formats/{{formatId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated format description.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Soft Delete Format",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/formats/{{formatId}}"
+          }
+        },
+        {
+          "name": "Hard Delete Format",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/formats/{{formatId}}/permanent"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Currencies",
+      "item": [
+        {
+          "name": "Create Currency",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('currencyId', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/currencies",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"US Dollar\",\n  \"code\": \"USD\",\n  \"symbol\": \"$\",\n  \"exchangeRate\": 1,\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "List Currencies",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/currencies?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["currencies"],
+              "query": [
+                { "key": "page",    "value": "1" },
+                { "key": "limit",   "value": "10" },
+                { "key": "isActive","value": "true", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get All Active Currencies",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/currencies/active"
+          }
+        },
+        {
+          "name": "Get Base Currency",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/currencies/base"
+          }
+        },
+        {
+          "name": "Get Currency by Code",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/currencies/code/USD"
+          }
+        },
+        {
+          "name": "Get Currency by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/currencies/{{currencyId}}"
+          }
+        },
+        {
+          "name": "Update Currency",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/currencies/{{currencyId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exchangeRate\": 1.05\n}"
+            }
+          }
+        },
+        {
+          "name": "Soft Delete Currency",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/currencies/{{currencyId}}"
+          }
+        },
+        {
+          "name": "Hard Delete Currency",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/currencies/{{currencyId}}/permanent"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Book Statuses",
+      "item": [
+        {
+          "name": "Create Book Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('statusId', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/book-statuses",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Available\",\n  \"description\": \"Book is available for purchase.\",\n  \"color\": \"#22C55E\",\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "List Book Statuses",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/book-statuses?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["book-statuses"],
+              "query": [
+                { "key": "page",    "value": "1" },
+                { "key": "limit",   "value": "10" },
+                { "key": "isActive","value": "true", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get All Active Book Statuses",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/book-statuses/active"
+          }
+        },
+        {
+          "name": "Get Book Status by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/book-statuses/{{statusId}}"
+          }
+        },
+        {
+          "name": "Get Book Status by Slug",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/book-statuses/slug/available"
+          }
+        },
+        {
+          "name": "Update Book Status",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/book-statuses/{{statusId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"color\": \"#16A34A\",\n  \"description\": \"Updated description.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Soft Delete Book Status",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/book-statuses/{{statusId}}"
+          }
+        },
+        {
+          "name": "Hard Delete Book Status",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/book-statuses/{{statusId}}/permanent"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Editions",
+      "item": [
+        {
+          "name": "Create Edition",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('editionId', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/editions",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"book\": \"{{bookId}}\",\n  \"publisher\": \"{{publisherId}}\",\n  \"language\": \"{{languageId}}\",\n  \"format\": \"{{formatId}}\",\n  \"currency\": \"{{currencyId}}\",\n  \"status\": \"{{statusId}}\",\n  \"editionNumber\": 1,\n  \"editionType\": \"First Edition\",\n  \"isbn13\": \"9780743273565\",\n  \"pages\": 180,\n  \"price\": 12.99,\n  \"originalPrice\": 15.99,\n  \"stock\": 100,\n  \"publicationDate\": \"1925-04-10\",\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "List Editions",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/editions?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["editions"],
+              "query": [
+                { "key": "page",       "value": "1" },
+                { "key": "limit",      "value": "10" },
+                { "key": "book",       "value": "{{bookId}}",      "disabled": true },
+                { "key": "publisher",  "value": "{{publisherId}}", "disabled": true },
+                { "key": "language",   "value": "{{languageId}}",  "disabled": true },
+                { "key": "format",     "value": "{{formatId}}",    "disabled": true },
+                { "key": "status",     "value": "{{statusId}}",    "disabled": true },
+                { "key": "isPublished","value": "true",            "disabled": true },
+                { "key": "minPrice",   "value": "5",               "disabled": true },
+                { "key": "maxPrice",   "value": "50",              "disabled": true },
+                { "key": "sortBy",     "value": "price:asc",       "disabled": true },
+                { "key": "isActive",   "value": "true",            "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Edition by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/editions/{{editionId}}"
+          }
+        },
+        {
+          "name": "Get Edition by ISBN",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/editions/isbn/9780743273565"
+          }
+        },
+        {
+          "name": "Get Available Editions for Book",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/editions/book/{{bookId}}/available"
+          }
+        },
+        {
+          "name": "Get Price Range for Book",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/editions/book/{{bookId}}/price-range"
+          }
+        },
+        {
+          "name": "Update Edition",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/editions/{{editionId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 9.99,\n  \"stock\": 200,\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Soft Delete Edition",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/editions/{{editionId}}"
+          }
+        },
+        {
+          "name": "Hard Delete Edition",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/editions/{{editionId}}/permanent"
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Uploads",
+      "item": [
+        {
+          "name": "Upload Book Cover",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/uploads/books/{{bookId}}/cover",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "coverImage", "type": "file", "src": "/path/to/cover.jpg", "description": "JPEG, PNG or WebP, max 5MB" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload Author Photo",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/uploads/authors/{{authorId}}/photo",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "photo", "type": "file", "src": "/path/to/photo.jpg", "description": "JPEG, PNG or WebP, max 5MB" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload Publisher Logo",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/uploads/publishers/{{publisherId}}/logo",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "logo", "type": "file", "src": "/path/to/logo.png", "description": "JPEG, PNG or WebP, max 5MB" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload Edition Cover",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/uploads/editions/{{editionId}}/cover",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "coverImage", "type": "file", "src": "/path/to/cover.jpg", "description": "JPEG, PNG or WebP, max 5MB" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:5000/health"
+          }
+        }
+      ]
+    }
+
+  ]
+}
