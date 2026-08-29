@@ -11,14 +11,15 @@ A REST API for managing books, authors, genres, publishers, editions, and relate
 3. [Installation](#3-installation)
 4. [Environment Setup](#4-environment-setup)
 5. [Running the Server](#5-running-the-server)
-6. [API Documentation — Swagger UI](#6-api-documentation--swagger-ui)
-7. [Running the Tests](#7-running-the-tests)
-8. [Postman Collection](#8-postman-collection)
-9. [Project Structure](#9-project-structure)
-10. [API Endpoints](#10-api-endpoints)
-11. [Request & Response Shape](#11-request--response-shape)
-12. [Error Codes](#12-error-codes)
-13. [Dependency Notes](#13-dependency-notes)
+6. [Docker — Local Development](#6-docker--local-development)
+7. [API Documentation — Swagger UI](#7-api-documentation--swagger-ui)
+8. [Running the Tests](#8-running-the-tests)
+9. [Postman Collection](#9-postman-collection)
+10. [Project Structure](#10-project-structure)
+11. [API Endpoints](#11-api-endpoints)
+12. [Request & Response Shape](#12-request--response-shape)
+13. [Error Codes](#13-error-codes)
+14. [Dependency Notes](#14-dependency-notes)
 
 ---
 
@@ -134,7 +135,43 @@ curl http://localhost:5000/health
 
 ---
 
-## 6. API Documentation — Swagger UI
+## 6. Docker — Local Development
+
+The fastest way to run the full stack (API + MongoDB) locally with zero manual setup.
+
+**Requirements:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running.
+
+```bash
+# Start both services in the background
+docker compose up -d
+
+# Follow logs
+docker compose logs -f api
+
+# Stop everything
+docker compose down
+```
+
+The API will be available at `http://localhost:5000`. MongoDB data is persisted in a named Docker volume (`mongo_data`) so it survives container restarts.
+
+> The `MONGODB_URI` inside the container is automatically pointed at the `mongo` service — you do **not** need to change anything in `.env` for Docker local dev.
+
+### Useful commands
+
+```bash
+# Rebuild the image after a dependency change
+docker compose up -d --build
+
+# Open a shell inside the running api container
+docker compose exec api sh
+
+# Remove containers, network, AND the mongo volume (full reset)
+docker compose down -v
+```
+
+---
+
+## 7. API Documentation — Swagger UI
 
 Swagger UI is available in development mode at:
 
@@ -154,7 +191,7 @@ http://localhost:5000/api-docs.json
 
 ---
 
-## 7. Running the Tests
+## 8. Running the Tests
 
 The test suite uses **Jest** + **Supertest** + **MongoMemoryServer**. No real MongoDB or `.env` file is needed — tests run entirely in memory.
 
@@ -212,7 +249,7 @@ Time:        ~70s
 
 ---
 
-## 8. Postman Collection
+## 9. Postman Collection
 
 Import the collection into Postman:
 
@@ -260,7 +297,7 @@ After these nine, every other request — Get, Update, Delete, Upload — is rea
 
 ---
 
-## 9. Project Structure
+## 10. Project Structure
 
 ```
 book-management-backend/
@@ -370,7 +407,7 @@ book-management-backend/
 
 ---
 
-## 10. API Endpoints
+## 11. API Endpoints
 
 Base URL: `http://localhost:5000/api/v1`
 
@@ -473,7 +510,7 @@ Upload requests use `multipart/form-data`. Accepted formats: JPEG, PNG, WebP. Ma
 
 ---
 
-## 11. Request & Response Shape
+## 12. Request & Response Shape
 
 ### Uniform response envelope
 
@@ -556,7 +593,7 @@ Every resource with a `slug` field has the slugify plugin applied. The slug is g
 
 ---
 
-## 12. Error Codes
+## 13. Error Codes
 
 | HTTP Status | Meaning |
 |---|---|
@@ -570,7 +607,7 @@ Every resource with a `slug` field has the slugify plugin applied. The slug is g
 
 ---
 
-## 13. Dependency Notes
+## 14. Dependency Notes
 
 ### htmlparser2 ESM override
 

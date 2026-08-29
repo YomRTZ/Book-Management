@@ -1,0 +1,27 @@
+# Dependencies — reinstalled inside the image
+node_modules/
+
+# Local environment — never bake secrets into the image
+.env
+
+# Uploaded files — handled via a bind-mount volume at runtime
+uploads/
+
+# Git & editor noise
+.git/
+.gitignore
+.nvmrc
+.prettierrc
+.prettierignore
+eslint.config.js
+
+# Tests — not needed in the production image
+tests/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS noise
+.DS_Store
+Thumbs.db
